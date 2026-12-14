@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>サイドポット トレーナー</title>
+<style>
+  :root {
+    --bg: #0f1a14;
+    --panel: #172a20;
+    --panel2: #1e3629;
+    --text: #eef5f0;
+    --muted: #8fa89a;
+    --felt1: #2f8f5b;
+    --felt2: #1b5e3a;
+    --rail: #5b3a1e;
+    --main: #3b82f6;
+    --side: #f59e0b;
+    --ok: #22c55e;
+    --ng: #ef4444;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Segoe UI", sans-serif; }
+  .app { max-width: 520px; margin: 0 auto; padding: 10px 12px 28px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  h1 { font-size: 16px; margin: 0; letter-spacing: .02em; }
+  .stats { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .stats b { color: var(--text); }
+
+  .diff { display: flex; gap: 6px; margin-bottom: 8px; }
+  .diff button { flex: 1; padding: 6px 0; font-size: 12px; border-radius: 8px; border: 1px solid #2c4a3a;
+    background: transparent; color: var(--muted); cursor: pointer; }
+  .diff button.on { background: var(--panel2); color: var(--text); border-color: #3f6b53; font-weight: 700; }
+
+  /* ---------- table ---------- */
+  .table { position: relative; width: 100%; aspect-ratio: 1.35 / 1; }
+  .felt { position: absolute; inset: 9% 5%; border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 40%, var(--felt1), var(--felt2) 75%);
+    border: 7px solid var(--rail); box-shadow: inset 0 0 28px rgba(0,0,0,.45), 0 6px 18px rgba(0,0,0,.5); }
+  .center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; }
+  .center .lbl { font-size: 10px; color: #cfe8d8; letter-spacing: .08em; }
+  .center .amt { font-size: 18px; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .dealer { position: absolute; left: 50%; bottom: 1%; transform: translateX(-50%); font-size: 10px;
+    background: #111; color: #ddd; border: 1px solid #444; padding: 2px 8px; border-radius: 999px; letter-spacing: .1em; }
+
+  .seat { position: absolute; transform: translate(-50%, -50%); text-align: center; width: 62px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center;
+    font-weight: 800; font-size: 17px; color: #fff; border: 2px solid rgba(255,255,255,.85);
+    box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .tag { display: inline-block; margin-top: 3px; font-size: 9.5px; font-weight: 800; padding: 1px 6px;
+    border-radius: 999px; letter-spacing: .04em; }
+  .tag.allin { background: var(--ng); color: #fff; }
+  .tag.call  { background: #2d6a4f; color: #d8f3dc; border: 1px solid #52b788; }
+  .tag.fold  { background: #444; color: #bbb; }
+  .seat.fold .avatar { filter: grayscale(1); opacity: .55; }
+
+  .bet { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px;
+    background: rgba(0,0,0,.45); border-radius: 999px; padding: 2px 8px 2px 4px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .bet i { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px dashed #c0392b; display: inline-block; }
+  .bet.fold { opacity: .55; }
+
+  /* ---------- answer ---------- */
+  .card { background: var(--panel); border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
+  .hint { font-size: 11px; color: var(--muted); margin: 0 0 6px; line-height: 1.5; }
+  .entries { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; align-items: center; }
+  .entries .empty { color: var(--muted); font-size: 12px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700;
+    padding: 4px 6px 4px 10px; border-radius: 999px; }
+  .chip.main { background: rgba(59,130,246,.2); border: 1px solid var(--main); }
+  .chip.side { background: rgba(245,158,11,.18); border: 1px solid var(--side); }
+  .chip button { border: 0; background: rgba(255,255,255,.12); color: #fff; width: 18px; height: 18px;
+    border-radius: 50%; font-size: 12px; line-height: 1; cursor: pointer; padding: 0; }
+  .summary { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .summary b { color: var(--text); font-size: 13px; }
+  .summary .rest.zero b { color: var(--ok); }
+  .summary .rest.over b { color: var(--ng); }
+
+  .display { background: #0b140f; border: 1px solid #2c4a3a; border-radius: 12px; text-align: right;
+    font-size: 30px; font-weight: 800; padding: 6px 14px; margin-top: 8px; min-height: 52px; font-variant-numeric: tabular-nums; }
+  .display.empty { color: #3d5a4b; }
+
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .pad button, .actions button, .ctrl button {
+    border: 0; border-radius: 12px; font-size: 20px; font-weight: 700; padding: 13px 0; cursor: pointer;
+    background: #26443a; color: var(--text); touch-action: manipulation; }
+  .pad button:active { background: #356650; }
+  .pad .fn { background: #33403a; font-size: 16px; }
+
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .actions button { font-size: 15px; padding: 14px 0; color: #fff; }
+  .actions .btn-main { background: var(--main); }
+  .actions .btn-side { background: var(--side); color: #231500; }
+  .ctrl { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; margin-top: 8px; }
+  .ctrl button { font-size: 14px; padding: 12px 0; }
+  .ctrl .btn-sub { background: #33403a; }
+  .ctrl .btn-go { background: var(--ok); color: #04210f; }
+  button:disabled { opacity: .35; cursor: default; }
+
+  /* ---------- feedback ---------- */
+  .fb { margin-top: 10px; border-radius: 14px; padding: 12px; font-size: 13px; line-height: 1.6; display: none; }
+  .fb.show { display: block; }
+  .fb.ok { background: rgba(34,197,94,.14); border: 1px solid var(--ok); }
+  .fb.ng { background: rgba(239,68,68,.14); border: 1px solid var(--ng); }
+  .fb.info { background: var(--panel2); border: 1px solid #3f6b53; }
+  .fb h3 { margin: 0 0 4px; font-size: 16px; }
+  .potx { background: rgba(0,0,0,.25); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+  .potx .t { font-weight: 800; }
+  .potx .t span { font-size: 16px; margin-left: 6px; }
+  .potx.m .t { color: #8bb8ff; }
+  .potx.s .t { color: #ffcf7a; }
+  .potx .f { font-size: 12px; color: #c8dbcf; word-break: break-word; }
+  .potx .e { font-size: 11px; color: var(--muted); }
+  .note { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+  .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: 12px; cursor: pointer; padding: 4px 0; }
+  .center-row { text-align: center; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>♠ サイドポット トレーナー</h1>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="diff" id="diff">
+    <button data-d="1">かんたん</button>
+    <button data-d="2">ふつう</button>
+    <button data-d="3">むずかしい</button>
+  </div>
+
+  <div class="table" id="table">
+    <div class="felt"></div>
+    <div class="center"><div class="lbl">テーブル上の合計</div><div class="amt" id="total">0</div></div>
+    <div class="dealer">DEALER</div>
+  </div>
+
+  <div class="card">
+    <p class="hint">各プレイヤー前のチップは「このハンドで出した合計額」。ポットを分けて入力してね。<br>
+      <b>メインから</b>でも<b>サイドから</b>でもOK。計算しやすい方で入力すれば正解。</p>
+    <div class="entries" id="entries"></div>
+    <div class="summary" id="summary"></div>
+  </div>
+
+  <div class="display empty" id="display">0</div>
+
+  <div class="pad" id="pad">
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="0">0</button><button data-k="00" class="fn">00</button><button data-k="bs" class="fn">⌫</button>
+  </div>
+
+  <div class="actions">
+    <button class="btn-main" id="addMain">メインに追加</button>
+    <button class="btn-side" id="addSide">サイドを作成</button>
+  </div>
+  <div class="ctrl">
+    <button class="btn-sub" id="undo">1つ戻す</button>
+    <button class="btn-sub" id="clear">全消去</button>
+    <button class="btn-go" id="judge">判定</button>
+  </div>
+
+  <div class="fb" id="fb"></div>
+  <div class="center-row"><button class="linkbtn" id="reveal">答えを見る</button></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => n.toLocaleString('en-US');
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const COLORS = ['#e74c3c', '#3498db', '#e0a800', '#2ecc71', '#9b59b6', '#e67e22'];
+  const NAMES = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  /* ---------------- 問題生成 ---------------- */
+  // 各プレイヤーの amount = このハンドで出した合計額
+  // 「最大額を出している生存者が2人以上」にして、アンコールドベット(返却)が出ないようにする
+  function generate(diff) {
+    let k, live, folded, foldUnit = 100, mMin, mMax;
+    if (diff === 1) { k = 2; live = rnd(3, 4); folded = 0; mMin = 5; mMax = 15; }
+    else if (diff === 2) {
+      k = rnd(2, 3); live = rnd(k + 1, Math.min(5, k + 2));
+      folded = rnd(0, Math.min(1, 6 - live)); mMin = 8; mMax = 25;
+    } else {
+      k = rnd(3, 4); live = rnd(k + 1, 5);
+      folded = rnd(1, Math.min(2, 6 - live)); foldUnit = 50; mMin = 10; mMax = 30;
+    }
+    const M = rnd(mMin, mMax);                       // 最大額(100単位)
+    // 異なるオールイン額 k-1 個
+    const pool = []; for (let u = 2; u < M; u++) pool.push(u);
+    const lv = shuffle(pool).slice(0, k - 1).sort((a, b) => a - b);
+
+    const ps = [];
+    lv.forEach((u) => ps.push({ amount: u * 100, status: 'allin' }));
+    let extra = live - (k - 1);                      // 最大額組(>=2)
+    // むずかしい: 同額オールインが重なるケース(最大額組は2人以上確保)
+    if (diff === 3 && extra > 2 && Math.random() < 0.4) {
+      ps.push({ amount: lv[rnd(0, lv.length - 1)] * 100, status: 'allin' });
+      extra--;
+    }
+    for (let i = 0; i < extra; i++) ps.push({ amount: M * 100, status: 'call' });
+    if (Math.random() < 0.35) { const t = ps.find((p) => p.amount === M * 100); t.status = 'allin'; }
+
+    for (let i = 0; i < folded; i++) {
+      const amount = diff === 3 ? 50 * rnd(1, 2 * M - 1) : 100 * rnd(1, M - 1);
+      ps.push({ amount, status: 'fold' });
+    }
+    shuffle(ps).forEach((p, i) => { p.name = NAMES[i]; p.color = COLORS[i]; });
+    return ps;
+  }
+
+  /* ---------------- 正解計算 ---------------- */
+  function solve(players) {
+    const levels = [...new Set(players.filter((p) => p.status !== 'fold').map((p) => p.amount))]
+      .sort((a, b) => a - b);
+    let prev = 0;
+    return levels.map((L) => {
+      const contribs = []; let amount = 0;
+      players.forEach((p) => {
+        const c = Math.min(p.amount, L) - Math.min(p.amount, prev);
+        if (c > 0) { contribs.push({ p, c }); amount += c; }
+      });
+      const eligible = players.filter((p) => p.status !== 'fold' && p.amount >= L);
+      const pot = { amount, contribs, eligible, level: L, prev };
+      prev = L;
+      return pot;
+    });
+  }
+
+  /* ---------------- 状態 ---------------- */
+  const S = {
+    diff: 2, players: [], entries: [], buf: '',
+    judged: false, solved: false,
+    stats: { correct: 0, total: 0, streak: 0 },
+  };
+  try {
+    const st = JSON.parse(localStorage.getItem('sidepot.stats') || 'null'); if (st) S.stats = st;
+    const d = parseInt(localStorage.getItem('sidepot.diff'), 10); if (d >= 1 && d <= 3) S.diff = d;
+  } catch (e) {}
+  const save = () => { try {
+    localStorage.setItem('sidepot.stats', JSON.stringify(S.stats));
+    localStorage.setItem('sidepot.diff', String(S.diff));
+  } catch (e) {} };
+
+  function newQuestion() {
+    S.players = generate(S.diff);
+    S.entries = []; S.buf = ''; S.judged = false; S.solved = false;
+    hideFb(); render();
+  }
+
+  /* ---------------- 描画 ---------------- */
+  function renderTable() {
+    const t = $('table');
+    t.querySelectorAll('.seat,.bet').forEach((e) => e.remove());
+    const n = S.players.length;
+    S.players.forEach((p, i) => {
+      const th = ((205 - 230 * (i + 0.5) / n) * Math.PI) / 180;
+      const c = Math.cos(th), s = Math.sin(th);
+      const seat = document.createElement('div');
+      seat.className = 'seat ' + p.status;
+      seat.style.left = (50 + 43 * c) + '%';
+      seat.style.top = (50 - 40 * s) + '%';
+      const label = { allin: 'ALL IN', call: 'CALL', fold: 'FOLD' }[p.status];
+      seat.innerHTML = `<div class="avatar" style="background:${p.color}">${p.name}</div><span class="tag ${p.status}">${label}</span>`;
+      t.appendChild(seat);
+      const bet = document.createElement('div');
+      bet.className = 'bet ' + p.status;
+      bet.style.left = (50 + 43 * 0.6 * c) + '%';
+      bet.style.top = (50 - 40 * 0.6 * s) + '%';
+      bet.innerHTML = `<i></i>${fmt(p.amount)}`;
+      t.appendChild(bet);
+    });
+    $('total').textContent = fmt(S.players.reduce((a, p) => a + p.amount, 0));
+  }
+
+  function totals() {
+    const main = S.entries.filter((e) => e.type === 'main').reduce((a, e) => a + e.v, 0);
+    const sides = S.entries.filter((e) => e.type === 'side').map((e) => e.v);
+    return { main, sides };
+  }
+
+  function renderAnswer() {
+    const box = $('entries');
+    if (!S.entries.length) box.innerHTML = '<span class="empty">まだ何も入力してないよ</span>';
+    else {
+      let si = 0;
+      box.innerHTML = S.entries.map((e, i) => {
+        const name = e.type === 'main' ? 'メイン +' : `サイド${++si} `;
+        return `<span class="chip ${e.type}">${name}${fmt(e.v)}<button data-del="${i}" aria-label="削除">×</button></span>`;
+      }).join('');
+    }
+    const { main, sides } = totals();
+    const total = S.players.reduce((a, p) => a + p.amount, 0);
+    const assigned = main + sides.reduce((a, b) => a + b, 0);
+    const rest = total - assigned;
+    const cls = rest === 0 ? 'zero' : rest < 0 ? 'over' : '';
+    $('summary').innerHTML =
+      `<span>メイン <b>${fmt(main)}</b></span>` +
+      sides.map((v, i) => `<span>サイド${i + 1} <b>${fmt(v)}</b></span>`).join('') +
+      `<span class="rest ${cls}">未配分 <b>${fmt(rest)}</b></span>`;
+  }
+
+  function renderInput() {
+    const d = $('display');
+    d.textContent = S.buf ? fmt(parseInt(S.buf, 10)) : '0';
+    d.classList.toggle('empty', !S.buf);
+    const lock = S.solved;
+    ['addMain', 'addSide', 'undo', 'clear'].forEach((id) => { $(id).disabled = lock; });
+    $('pad').querySelectorAll('button').forEach((b) => { b.disabled = lock; });
+    $('judge').textContent = S.solved ? '次の問題へ' : '判定';
+    $('judge').disabled = !S.solved && S.entries.length === 0;
+    $('reveal').style.display = S.solved ? 'none' : '';
+  }
+
+  function renderStats() {
+    const s = S.stats;
+    $('stats').innerHTML = `正解 <b>${s.correct}/${s.total}</b> ・ 連続 <b>${s.streak}</b>`;
+    $('diff').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.d === S.diff));
+  }
+
+  function render() { renderTable(); renderAnswer(); renderInput(); renderStats(); }
+
+  /* ---------------- 入力 ---------------- */
+  function press(k) {
+    if (S.solved) return;
+    if (k === 'bs') S.buf = S.buf.slice(0, -1);
+    else if (S.buf.length + k.length <= 7) {
+      if (S.buf === '' && (k === '0' || k === '00')) return;   // 先頭ゼロは無視
+      S.buf += k;
+    }
+    renderInput();
+  }
+  function add(type) {
+    if (S.solved) return;
+    const v = parseInt(S.buf, 10);
+    if (!v) return;
+    S.entries.push({ type, v }); S.buf = '';
+    if (S.judged) hideFb();
+    render();
+  }
+
+  /* ---------------- 判定 ---------------- */
+  function hideFb() { $('fb').className = 'fb'; $('fb').innerHTML = ''; }
+  function showFb(cls, html) { const f = $('fb'); f.className = 'fb show ' + cls; f.innerHTML = html; }
+
+  function explain(sol) {
+    const rows = sol.map((pot, i) => {
+      const nm = i === 0 ? 'メインポット' : `サイドポット${i}`;
+      const f = pot.contribs.map(({ p, c }) => `${p.name}${p.status === 'fold' ? '(FOLD)' : ''} ${fmt(c)}`).join(' + ');
+      const e = pot.eligible.map((p) => p.name).join(' ');
+      return `<div class="potx ${i === 0 ? 'm' : 's'}"><div class="t">${nm}<span>${fmt(pot.amount)}</span></div>
+        <div class="f">${fmt(pot.prev)}〜${fmt(pot.level)} の層：${f}</div>
+        <div class="e">獲得資格：${e}</div></div>`;
+    }).join('');
+    return rows + `<div class="note">考え方：オールイン額の小さい順に「層」で切る。層ごとに、その額まで出した人全員(フォールド済みのデッドマネー含む)が出した分がそのポット。
+      メインから足していっても、サイドから先に作って残りをメインにしても同じ結果になる。</div>`;
+  }
+
+  function record(correct) {
+    if (S.judged) return;
+    S.judged = true;
+    S.stats.total++;
+    if (correct) { S.stats.correct++; S.stats.streak++; } else S.stats.streak = 0;
+    save(); renderStats();
+  }
+
+  function judge() {
+    if (S.solved) { newQuestion(); return; }
+    if (!S.entries.length) return;
+    const sol = solve(S.players);
+    const total = S.players.reduce((a, p) => a + p.amount, 0);
+    const { main, sides } = totals();
+    const assigned = main + sides.reduce((a, b) => a + b, 0);
+    const cMain = sol[0].amount;
+    const cSides = sol.slice(1).map((p) => p.amount).sort((a, b) => a - b);
+    const uSides = sides.slice().sort((a, b) => a - b);
+    const ok = main === cMain && cSides.length === uSides.length && cSides.every((v, i) => v === uSides[i]);
+
+    if (ok) {
+      record(true); S.solved = true; renderInput();
+      showFb('ok', `<h3>⭕ 正解！</h3>${explain(sol)}`);
+      return;
+    }
+    record(false);
+    let msg;
+    if (assigned !== total) msg = `合計が合ってない。入力の合計 ${fmt(assigned)} / テーブル上 ${fmt(total)}`;
+    else if (sides.length !== cSides.length) msg = 'ポットの数（サイドの数）が違うみたい。';
+    else msg = '合計は合ってるけど、ポットの分け方が違うよ。';
+    showFb('ng', `<h3>❌ おしい</h3>${msg}<br>直して、もう一回「判定」を押してみて。`);
+  }
+
+  function reveal() {
+    if (S.solved) return;
+    record(false);
+    S.solved = true; renderInput();
+    showFb('info', `<h3>答え</h3>${explain(solve(S.players))}`);
+  }
+
+  /* ---------------- イベント ---------------- */
+  $('pad').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) press(b.dataset.k); });
+  $('addMain').addEventListener('click', () => add('main'));
+  $('addSide').addEventListener('click', () => add('side'));
+  $('undo').addEventListener('click', () => {
+    if (S.solved) return;
+    if (S.buf) S.buf = ''; else S.entries.pop();
+    render();
+  });
+  $('clear').addEventListener('click', () => { if (S.solved) return; S.entries = []; S.buf = ''; hideFb(); render(); });
+  $('entries').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-del]'); if (!b || S.solved) return;
+    S.entries.splice(+b.dataset.del, 1); render();
+  });
+  $('judge').addEventListener('click', judge);
+  $('reveal').addEventListener('click', reveal);
+  $('diff').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.diff = +b.dataset.d; save(); newQuestion();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === 'Backspace') press('bs');
+  });
+
+  window.__sidepot = { S, solve, generate };   // テスト用
+  newQuestion();
+})();
+</script>
+</body>
+</html>
