@@ -119,20 +119,94 @@
   .note { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
   .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: 12px; cursor: pointer; padding: 4px 0; }
   .center-row { text-align: center; margin-top: 6px; }
+
+  /* ---------- screens ---------- */
+  .screen { display: none; }
+  .screen.on { display: block; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 13px; padding: 6px 4px; }
+  .pagetitle { font-size: 18px; margin: 4px 0 12px; }
+
+  .hero { text-align: center; padding: 28px 0 22px; }
+  .hero img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  .hero h1 { font-size: 22px; margin: 14px 0 4px; }
+  .hero p { margin: 0; color: var(--muted); font-size: 13px; }
+  .menu { display: grid; gap: 12px; margin-top: 8px; }
+  .bigbtn { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--text);
+    background: var(--panel); border: 1px solid #2c4a3a; border-radius: 16px; padding: 18px 16px; }
+  .bigbtn:active { background: var(--panel2); }
+  .bigbtn .ic { font-size: 28px; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; }
+  .bigbtn.q .ic { background: rgba(59,130,246,.25); }
+  .bigbtn.r .ic { background: rgba(245,158,11,.22); }
+  .bigbtn b { font-size: 18px; display: block; }
+  .bigbtn small { color: var(--muted); font-size: 12px; }
+  .bigbtn .go { margin-left: auto; color: var(--muted); font-size: 22px; }
+  .home-note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 16px; }
+
+  .lvcard { display: block; text-decoration: none; color: var(--text); background: var(--panel);
+    border: 1px solid #2c4a3a; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; }
+  .lvcard:active { background: var(--panel2); }
+  .lvcard .row { display: flex; align-items: center; justify-content: space-between; }
+  .lvcard b { font-size: 18px; }
+  .lvcard .stars { color: var(--side); letter-spacing: 2px; font-size: 14px; }
+  .lvcard ul { margin: 8px 0 0; padding-left: 18px; color: #c8dbcf; font-size: 13px; line-height: 1.7; }
+  .lvcard .rec { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+  .sumrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .sumrow div { background: var(--panel); border-radius: 12px; padding: 10px 6px; text-align: center; font-size: 11px; color: var(--muted); }
+  .sumrow b { display: block; font-size: 20px; color: var(--text); margin-bottom: 2px; }
+  .lvstat { background: var(--panel); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .lvstat .h { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+  .lvstat .h span { color: var(--muted); font-size: 12px; }
+  .bar { height: 8px; background: #0b140f; border-radius: 99px; margin: 8px 0 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--ok); border-radius: 99px; }
+  .lvstat .sub { font-size: 12px; color: var(--muted); }
+  .hist { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .hist span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+  .hist .o { background: rgba(34,197,94,.25); color: var(--ok); }
+  .hist .x { background: rgba(239,68,68,.25); color: var(--ng); }
+  .dangerbtn { display: block; margin: 18px auto 0; background: none; border: 1px solid #5a3a3a; color: #d08a8a;
+    border-radius: 10px; padding: 8px 16px; font-size: 12px; cursor: pointer; }
 </style>
 </head>
 <body>
 <div class="app">
+
+<!-- ホーム -->
+<section class="screen" id="scr-home">
+  <div class="hero">
+    <img src="icons/icon.svg" alt="">
+    <h1>サイドポット トレーナー</h1>
+    <p>ディーラー向け・ポット分けの練習</p>
+  </div>
+  <div class="menu">
+    <a class="bigbtn q" href="#levels"><span class="ic">🃏</span><span><b>問題</b><small>難易度を選んで練習する</small></span><span class="go">›</span></a>
+    <a class="bigbtn r" href="#stats"><span class="ic">📊</span><span><b>成績</b><small>正答率と最近の結果</small></span><span class="go">›</span></a>
+  </div>
+  <div class="home-note" id="homeNote"></div>
+</section>
+
+<!-- 難易度選択 -->
+<section class="screen" id="scr-levels">
+  <div class="topbar"><a class="back" href="#home">‹ ホーム</a></div>
+  <h2 class="pagetitle">難易度を選んでね</h2>
+  <div id="levelList"></div>
+</section>
+
+<!-- 成績 -->
+<section class="screen" id="scr-stats">
+  <div class="topbar"><a class="back" href="#home">‹ ホーム</a></div>
+  <h2 class="pagetitle">成績</h2>
+  <div id="statsBody"></div>
+</section>
+
+<!-- 問題 -->
+<section class="screen" id="scr-quiz">
   <header>
-    <h1>♠ サイドポット トレーナー</h1>
+    <a class="back" href="#levels">‹ 難易度</a>
+    <h1 id="lvTitle"></h1>
     <div class="stats" id="stats"></div>
   </header>
-
-  <div class="diff" id="diff">
-    <button data-d="1">かんたん</button>
-    <button data-d="2">ふつう</button>
-    <button data-d="3">むずかしい</button>
-  </div>
 
   <div class="table" id="table">
     <div class="felt"></div>
@@ -168,6 +242,8 @@
 
   <div class="fb" id="fb"></div>
   <div class="center-row"><button class="linkbtn" id="reveal">答えを見る</button></div>
+</section>
+
 </div>
 
 <script>
@@ -184,41 +260,55 @@
     return a;
   }
 
+  /* ---------------- 難易度 ---------------- */
+  const LEVELS = {
+    1: { name: 'かんたん', stars: '★☆☆',
+         desc: ['3人テーブル', 'キリのいい数字（100単位・小さめ）', 'オールインは1人だけ'] },
+    2: { name: 'ふつう', stars: '★★☆',
+         desc: ['3人：50単位の細かい数字で少し計算が必要', '4人：キリのいい数字で簡単', '4人のときはオールイン2人のケースも'] },
+    3: { name: 'むずかしい', stars: '★★★',
+         desc: ['5〜6人テーブル', 'オールインが2〜3人（同額が重なることも）', 'フォールド済みのデッドマネー入り', '50単位の細かい数字'] },
+  };
+
   /* ---------------- 問題生成 ---------------- */
   // 各プレイヤーの amount = このハンドで出した合計額
   // 「最大額を出している生存者が2人以上」にして、アンコールドベット(返却)が出ないようにする
-  function generate(diff) {
-    let k, live, folded, foldUnit = 100, mMin, mMax;
-    if (diff === 1) { k = 2; live = rnd(3, 4); folded = 0; mMin = 5; mMax = 15; }
-    else if (diff === 2) {
-      k = rnd(2, 3); live = rnd(k + 1, Math.min(5, k + 2));
-      folded = rnd(0, Math.min(1, 6 - live)); mMin = 8; mMax = 25;
-    } else {
-      k = rnd(3, 4); live = rnd(k + 1, 5);
-      folded = rnd(1, Math.min(2, 6 - live)); foldUnit = 50; mMin = 10; mMax = 30;
-    }
-    const M = rnd(mMin, mMax);                       // 最大額(100単位)
-    // 異なるオールイン額 k-1 個
-    const pool = []; for (let u = 2; u < M; u++) pool.push(u);
+  // o: step(金額の刻み) M:[min,max](最大額、step単位) aMin(オールイン最小step) k(層の数) live folded foldStep dup
+  function build(o) {
+    const { step, k, live, folded = 0, foldStep = step, aMin = 1 } = o;
+    const M = rnd(o.M[0], o.M[1]);
+    const pool = []; for (let u = aMin; u < M; u++) pool.push(u);
     const lv = shuffle(pool).slice(0, k - 1).sort((a, b) => a - b);
 
     const ps = [];
-    lv.forEach((u) => ps.push({ amount: u * 100, status: 'allin' }));
+    lv.forEach((u) => ps.push({ amount: u * step, status: 'allin' }));
     let extra = live - (k - 1);                      // 最大額組(>=2)
-    // むずかしい: 同額オールインが重なるケース(最大額組は2人以上確保)
-    if (diff === 3 && extra > 2 && Math.random() < 0.4) {
-      ps.push({ amount: lv[rnd(0, lv.length - 1)] * 100, status: 'allin' });
+    if (o.dup && extra > 2 && Math.random() < 0.4) { // 同額オールインが重なるケース
+      ps.push({ amount: lv[rnd(0, lv.length - 1)] * step, status: 'allin' });
       extra--;
     }
-    for (let i = 0; i < extra; i++) ps.push({ amount: M * 100, status: 'call' });
-    if (Math.random() < 0.35) { const t = ps.find((p) => p.amount === M * 100); t.status = 'allin'; }
+    for (let i = 0; i < extra; i++) ps.push({ amount: M * step, status: 'call' });
+    if (Math.random() < 0.35) { const t = ps.find((p) => p.amount === M * step); t.status = 'allin'; }
 
     for (let i = 0; i < folded; i++) {
-      const amount = diff === 3 ? 50 * rnd(1, 2 * M - 1) : 100 * rnd(1, M - 1);
-      ps.push({ amount, status: 'fold' });
+      ps.push({ amount: foldStep * rnd(1, Math.floor(M * step / foldStep) - 1), status: 'fold' });
     }
     shuffle(ps).forEach((p, i) => { p.name = NAMES[i]; p.color = COLORS[i]; });
     return ps;
+  }
+
+  function generate(level) {
+    if (level === 1) return build({ step: 100, M: [3, 6], k: 2, live: 3 });
+    if (level === 2) {
+      if (Math.random() < 0.5) return build({ step: 50, M: [16, 40], aMin: 4, k: 2, live: 3 });   // 3人・細かい数字
+      return build({ step: 100, M: [4, 9], k: rnd(2, 3), live: 4 });                              // 4人・キリのいい数字
+    }
+    const opt = [
+      { k: 3, live: 4, folded: rnd(1, 2) },
+      { k: 3, live: 5, folded: rnd(0, 1) },
+      { k: 4, live: 5, folded: rnd(0, 1) },
+    ][rnd(0, 2)];
+    return build({ step: 50, M: [20, 60], aMin: 4, dup: true, ...opt });
   }
 
   /* ---------------- 正解計算 ---------------- */
@@ -240,18 +330,18 @@
   }
 
   /* ---------------- 状態 ---------------- */
+  const blank = () => ({ correct: 0, total: 0, streak: 0, best: 0 });
   const S = {
-    diff: 2, players: [], entries: [], buf: '',
-    judged: false, solved: false,
-    stats: { correct: 0, total: 0, streak: 0 },
+    diff: 0, players: [], entries: [], buf: '',
+    judged: false, solved: false, screen: 'home',
+    rec: { 1: blank(), 2: blank(), 3: blank() }, hist: [],
   };
   try {
-    const st = JSON.parse(localStorage.getItem('sidepot.stats') || 'null'); if (st) S.stats = st;
-    const d = parseInt(localStorage.getItem('sidepot.diff'), 10); if (d >= 1 && d <= 3) S.diff = d;
+    const st = JSON.parse(localStorage.getItem('sidepot.stats2') || 'null');
+    if (st) { S.rec = Object.assign(S.rec, st.rec); S.hist = st.hist || []; }
   } catch (e) {}
   const save = () => { try {
-    localStorage.setItem('sidepot.stats', JSON.stringify(S.stats));
-    localStorage.setItem('sidepot.diff', String(S.diff));
+    localStorage.setItem('sidepot.stats2', JSON.stringify({ rec: S.rec, hist: S.hist }));
   } catch (e) {} };
 
   function newQuestion() {
@@ -325,9 +415,9 @@
   }
 
   function renderStats() {
-    const s = S.stats;
-    $('stats').innerHTML = `正解 <b>${s.correct}/${s.total}</b> ・ 連続 <b>${s.streak}</b>`;
-    $('diff').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.d === S.diff));
+    const r = S.rec[S.diff] || blank();
+    $('lvTitle').textContent = LEVELS[S.diff] ? LEVELS[S.diff].name : '';
+    $('stats').innerHTML = `正解 <b>${r.correct}/${r.total}</b> ・ 連続 <b>${r.streak}</b>`;
   }
 
   function render() { renderTable(); renderAnswer(); renderInput(); renderStats(); }
@@ -371,8 +461,11 @@
   function record(correct) {
     if (S.judged) return;
     S.judged = true;
-    S.stats.total++;
-    if (correct) { S.stats.correct++; S.stats.streak++; } else S.stats.streak = 0;
+    const r = S.rec[S.diff];
+    r.total++;
+    if (correct) { r.correct++; r.streak++; r.best = Math.max(r.best, r.streak); } else r.streak = 0;
+    S.hist.push({ l: S.diff, ok: correct ? 1 : 0 });
+    if (S.hist.length > 100) S.hist.shift();
     save(); renderStats();
   }
 
@@ -424,17 +517,76 @@
   });
   $('judge').addEventListener('click', judge);
   $('reveal').addEventListener('click', reveal);
-  $('diff').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    S.diff = +b.dataset.d; save(); newQuestion();
-  });
   document.addEventListener('keydown', (e) => {
+    if (S.screen !== 'quiz') return;
     if (/^[0-9]$/.test(e.key)) press(e.key);
     else if (e.key === 'Backspace') press('bs');
   });
 
+  /* ---------------- 画面(ホーム/難易度/成績) ---------------- */
+  const pct = (r) => (r.total ? Math.round((r.correct / r.total) * 100) : 0);
+
+  function renderHome() {
+    const t = [1, 2, 3].reduce((a, l) => ({ c: a.c + S.rec[l].correct, n: a.n + S.rec[l].total }), { c: 0, n: 0 });
+    $('homeNote').textContent = t.n ? `通算 ${t.c}/${t.n} 問正解（${Math.round((t.c / t.n) * 100)}%）` : 'まずは「問題」からどうぞ';
+  }
+
+  function renderLevels() {
+    $('levelList').innerHTML = [1, 2, 3].map((l) => {
+      const r = S.rec[l], d = LEVELS[l];
+      return `<a class="lvcard" href="#quiz/${l}">
+        <div class="row"><b>${d.name}</b><span class="stars">${d.stars}</span></div>
+        <ul>${d.desc.map((x) => `<li>${x}</li>`).join('')}</ul>
+        <div class="rec">${r.total ? `正解 ${r.correct}/${r.total}（${pct(r)}%）` : 'まだ挑戦してない'}</div></a>`;
+    }).join('');
+  }
+
+  function renderStatsPage() {
+    const all = [1, 2, 3].reduce((a, l) => ({ c: a.c + S.rec[l].correct, n: a.n + S.rec[l].total, b: Math.max(a.b, S.rec[l].best) }),
+      { c: 0, n: 0, b: 0 });
+    let h = `<div class="sumrow"><div><b>${all.n}</b>挑戦</div>
+      <div><b>${all.n ? Math.round((all.c / all.n) * 100) : 0}%</b>正答率</div>
+      <div><b>${all.b}</b>最高連続</div></div>`;
+    h += [1, 2, 3].map((l) => {
+      const r = S.rec[l];
+      return `<div class="lvstat"><div class="h"><b>${LEVELS[l].name}</b><span>${r.correct}/${r.total} 問正解</span></div>
+        <div class="bar"><i style="width:${pct(r)}%"></i></div>
+        <div class="sub">正答率 ${pct(r)}% ・ 現在の連続 ${r.streak} ・ 最高連続 ${r.best}</div></div>`;
+    }).join('');
+    const hist = S.hist.slice(-30).reverse();
+    h += `<div class="lvstat"><div class="h"><b>最近の結果</b><span>新しい順・最大30件</span></div>` +
+      (hist.length ? `<div class="hist">${hist.map((x) =>
+        `<span class="${x.ok ? 'o' : 'x'}" title="${LEVELS[x.l].name}">${x.ok ? '○' : '×'}</span>`).join('')}</div>`
+        : '<div class="sub" style="margin-top:6px">まだ記録がないよ</div>') + '</div>';
+    h += '<button class="dangerbtn" id="resetStats">成績をリセット</button>';
+    $('statsBody').innerHTML = h;
+  }
+  $('statsBody').addEventListener('click', (e) => {
+    if (e.target.id !== 'resetStats') return;
+    if (!confirm('成績をすべて消すよ。いい？')) return;
+    S.rec = { 1: blank(), 2: blank(), 3: blank() }; S.hist = []; save(); renderStatsPage();
+  });
+
+  /* ---------------- ルーター(#home / #levels / #stats / #quiz/1-3) ---------------- */
+  function route() {
+    const [name, arg] = location.hash.slice(1).split('/');
+    let scr = ['home', 'levels', 'stats', 'quiz'].includes(name) ? name : 'home';
+    if (scr === 'quiz') {
+      const d = +arg;
+      if (!(d >= 1 && d <= 3)) { location.replace('#levels'); return; }
+      if (S.screen !== 'quiz' || S.diff !== d) { S.diff = d; S.screen = 'quiz'; newQuestion(); }
+    }
+    S.screen = scr;
+    document.querySelectorAll('.screen').forEach((el) => el.classList.toggle('on', el.id === 'scr-' + scr));
+    if (scr === 'home') renderHome();
+    if (scr === 'levels') renderLevels();
+    if (scr === 'stats') renderStatsPage();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+
   window.__sidepot = { S, solve, generate };   // テスト用
-  newQuestion();
+  route();
 })();
 </script>
 </body>
