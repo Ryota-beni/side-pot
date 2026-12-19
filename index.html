@@ -58,6 +58,7 @@
   .tag.allin { background: var(--ng); color: #fff; }
   .tag.call  { background: #2d6a4f; color: #d8f3dc; border: 1px solid #52b788; }
   .tag.fold  { background: #444; color: #bbb; }
+  .tag.raise { background: #b45309; color: #fff; }
   .seat.fold .avatar { filter: grayscale(1); opacity: .55; }
 
   .bet { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px;
@@ -74,6 +75,7 @@
     padding: 4px 6px 4px 10px; border-radius: 999px; }
   .chip.main { background: rgba(59,130,246,.2); border: 1px solid var(--main); }
   .chip.side { background: rgba(245,158,11,.18); border: 1px solid var(--side); }
+  .chip.ret { background: rgba(34,197,94,.16); border: 1px solid var(--ok); }
   .chip button { border: 0; background: rgba(255,255,255,.12); color: #fff; width: 18px; height: 18px;
     border-radius: 50%; font-size: 12px; line-height: 1; cursor: pointer; padding: 0; }
   .summary { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
@@ -92,8 +94,9 @@
   .pad button:active { background: #356650; }
   .pad .fn { background: #33403a; font-size: 16px; }
 
-  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-  .actions button { font-size: 15px; padding: 14px 0; color: #fff; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr .8fr; gap: 8px; margin-top: 10px; }
+  .actions button { font-size: 14px; padding: 14px 0; color: #fff; }
+  .actions .btn-ret { background: #1f8f4e; }
   .actions .btn-main { background: var(--main); }
   .actions .btn-side { background: var(--side); color: #231500; }
   .ctrl { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; margin-top: 8px; }
@@ -114,6 +117,7 @@
   .potx .t span { font-size: 16px; margin-left: 6px; }
   .potx.m .t { color: #8bb8ff; }
   .potx.s .t { color: #ffcf7a; }
+  .potx.r .t { color: #7ee2a0; }
   .potx .f { font-size: 12px; color: #c8dbcf; word-break: break-word; }
   .potx .e { font-size: 11px; color: var(--muted); }
   .note { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
@@ -216,7 +220,8 @@
 
   <div class="card">
     <p class="hint">各プレイヤー前のチップは「このハンドで出した合計額」。ポットを分けて入力してね。<br>
-      <b>メインから</b>でも<b>サイドから</b>でもOK。計算しやすい方で入力すれば正解。</p>
+      <b>メインから</b>でも<b>サイドから</b>でもOK。計算しやすい方で入力すれば正解。<br>
+      誰にもコールされなかった分は<b>返却</b>ボタンで入力（アンコールドベット）。</p>
     <div class="entries" id="entries"></div>
     <div class="summary" id="summary"></div>
   </div>
@@ -233,6 +238,7 @@
   <div class="actions">
     <button class="btn-main" id="addMain">メインに追加</button>
     <button class="btn-side" id="addSide">サイドを作成</button>
+    <button class="btn-ret" id="addRet">返却</button>
   </div>
   <div class="ctrl">
     <button class="btn-sub" id="undo">1つ戻す</button>
@@ -263,66 +269,79 @@
   /* ---------------- 難易度 ---------------- */
   const LEVELS = {
     1: { name: 'かんたん', stars: '★☆☆',
-         desc: ['3人テーブル', 'キリのいい数字（100単位・小さめ）', 'オールインは1人だけ'] },
+         desc: ['3人テーブル', 'キリのいい数字（小さめ）', 'オールインは1人だけ'] },
     2: { name: 'ふつう', stars: '★★☆',
-         desc: ['3人：50単位の細かい数字で少し計算が必要', '4人：キリのいい数字で簡単', '4人のときはオールイン2人のケースも'] },
+         desc: ['3人：誰にもコールされない分の「返却」あり', '4人：返却なしで簡単', '4人のときはオールイン2人のケースも'] },
     3: { name: 'むずかしい', stars: '★★★',
-         desc: ['5〜6人テーブル', 'オールインが2〜3人（同額が重なることも）', 'フォールド済みのデッドマネー入り', '50単位の細かい数字'] },
+         desc: ['5〜6人テーブル', 'オールインが2〜3人（同額が重なることも）', 'フォールド済みのデッドマネー入り', '返却が出ることも'] },
   };
 
   /* ---------------- 問題生成 ---------------- */
   // 各プレイヤーの amount = このハンドで出した合計額
   // 「最大額を出している生存者が2人以上」にして、アンコールドベット(返却)が出ないようにする
-  // o: step(金額の刻み) M:[min,max](最大額、step単位) aMin(オールイン最小step) k(層の数) live folded foldStep dup
+  // o: M:[min,max](最大額、100単位) aMin(オールイン最小) k(層の数) live folded dup uncalled(返却の最大額、100単位)
+  const STEP = 100;   // 金額の最小単位はすべて100
   function build(o) {
-    const { step, k, live, folded = 0, foldStep = step, aMin = 1 } = o;
+    const { k, live, folded = 0, aMin = 1 } = o;
     const M = rnd(o.M[0], o.M[1]);
     const pool = []; for (let u = aMin; u < M; u++) pool.push(u);
     const lv = shuffle(pool).slice(0, k - 1).sort((a, b) => a - b);
 
     const ps = [];
-    lv.forEach((u) => ps.push({ amount: u * step, status: 'allin' }));
+    lv.forEach((u) => ps.push({ amount: u * STEP, status: 'allin' }));
     let extra = live - (k - 1);                      // 最大額組(>=2)
     if (o.dup && extra > 2 && Math.random() < 0.4) { // 同額オールインが重なるケース
-      ps.push({ amount: lv[rnd(0, lv.length - 1)] * step, status: 'allin' });
+      ps.push({ amount: lv[rnd(0, lv.length - 1)] * STEP, status: 'allin' });
       extra--;
     }
-    for (let i = 0; i < extra; i++) ps.push({ amount: M * step, status: 'call' });
-    if (Math.random() < 0.35) { const t = ps.find((p) => p.amount === M * step); t.status = 'allin'; }
-
-    for (let i = 0; i < folded; i++) {
-      ps.push({ amount: foldStep * rnd(1, Math.floor(M * step / foldStep) - 1), status: 'fold' });
+    for (let i = 0; i < extra; i++) ps.push({ amount: M * STEP, status: 'call' });
+    if (o.uncalled) {                                // 1人だけ最大額を超えて出す → 超過分は返却
+      const t = ps.find((p) => p.amount === M * STEP);
+      t.amount += rnd(1, o.uncalled) * STEP;
+      t.status = Math.random() < 0.3 ? 'allin' : 'raise';
     }
+    if (Math.random() < 0.35) { const t = ps.find((p) => p.amount === M * STEP); t.status = 'allin'; }
+
+    for (let i = 0; i < folded; i++) ps.push({ amount: STEP * rnd(1, M - 1), status: 'fold' });
     shuffle(ps).forEach((p, i) => { p.name = NAMES[i]; p.color = COLORS[i]; });
     return ps;
   }
 
   function generate(level) {
-    if (level === 1) return build({ step: 100, M: [3, 6], k: 2, live: 3 });
+    if (level === 1) return build({ M: [3, 6], k: 2, live: 3 });
     if (level === 2) {
-      if (Math.random() < 0.5) return build({ step: 50, M: [16, 40], aMin: 4, k: 2, live: 3 });   // 3人・細かい数字
-      return build({ step: 100, M: [4, 9], k: rnd(2, 3), live: 4 });                              // 4人・キリのいい数字
+      if (Math.random() < 0.5) return build({ M: [4, 12], aMin: 1, k: 2, live: 3, uncalled: 6 });   // 3人・返却あり
+      return build({ M: [4, 9], k: rnd(2, 3), live: 4 });                                           // 4人・簡単
     }
     const opt = [
       { k: 3, live: 4, folded: rnd(1, 2) },
       { k: 3, live: 5, folded: rnd(0, 1) },
       { k: 4, live: 5, folded: rnd(0, 1) },
     ][rnd(0, 2)];
-    return build({ step: 50, M: [20, 60], aMin: 4, dup: true, ...opt });
+    return build({ M: [10, 30], aMin: 2, dup: true, uncalled: Math.random() < 0.5 ? 8 : 0, ...opt });
   }
 
   /* ---------------- 正解計算 ---------------- */
+  // アンコールドベット: 最大額を出したのが1人だけなら、2番目に多い額との差が返却される
+  function uncalled(players) {
+    const a = players.map((p) => p.amount).sort((x, y) => y - x);
+    if (!(a[0] > a[1])) return null;
+    const p = players.find((q) => q.amount === a[0]);
+    return { p, amount: a[0] - a[1], second: a[1] };
+  }
+
   function solve(players) {
-    const levels = [...new Set(players.filter((p) => p.status !== 'fold').map((p) => p.amount))]
-      .sort((a, b) => a - b);
+    const u = uncalled(players);
+    const eff = (p) => (u && p === u.p ? u.second : p.amount);   // 返却分を除いた有効額
+    const levels = [...new Set(players.filter((p) => p.status !== 'fold').map(eff))].sort((a, b) => a - b);
     let prev = 0;
     return levels.map((L) => {
       const contribs = []; let amount = 0;
       players.forEach((p) => {
-        const c = Math.min(p.amount, L) - Math.min(p.amount, prev);
+        const c = Math.min(eff(p), L) - Math.min(eff(p), prev);
         if (c > 0) { contribs.push({ p, c }); amount += c; }
       });
-      const eligible = players.filter((p) => p.status !== 'fold' && p.amount >= L);
+      const eligible = players.filter((p) => p.status !== 'fold' && eff(p) >= L);
       const pot = { amount, contribs, eligible, level: L, prev };
       prev = L;
       return pot;
@@ -362,7 +381,7 @@
       seat.className = 'seat ' + p.status;
       seat.style.left = (50 + 43 * c) + '%';
       seat.style.top = (50 - 40 * s) + '%';
-      const label = { allin: 'ALL IN', call: 'CALL', fold: 'FOLD' }[p.status];
+      const label = { allin: 'ALL IN', call: 'CALL', fold: 'FOLD', raise: 'RAISE' }[p.status];
       seat.innerHTML = `<div class="avatar" style="background:${p.color}">${p.name}</div><span class="tag ${p.status}">${label}</span>`;
       t.appendChild(seat);
       const bet = document.createElement('div');
@@ -378,7 +397,8 @@
   function totals() {
     const main = S.entries.filter((e) => e.type === 'main').reduce((a, e) => a + e.v, 0);
     const sides = S.entries.filter((e) => e.type === 'side').map((e) => e.v);
-    return { main, sides };
+    const ret = S.entries.filter((e) => e.type === 'ret').reduce((a, e) => a + e.v, 0);
+    return { main, sides, ret };
   }
 
   function renderAnswer() {
@@ -387,18 +407,19 @@
     else {
       let si = 0;
       box.innerHTML = S.entries.map((e, i) => {
-        const name = e.type === 'main' ? 'メイン +' : `サイド${++si} `;
+        const name = e.type === 'main' ? 'メイン +' : e.type === 'ret' ? '返却 ' : `サイド${++si} `;
         return `<span class="chip ${e.type}">${name}${fmt(e.v)}<button data-del="${i}" aria-label="削除">×</button></span>`;
       }).join('');
     }
-    const { main, sides } = totals();
+    const { main, sides, ret } = totals();
     const total = S.players.reduce((a, p) => a + p.amount, 0);
-    const assigned = main + sides.reduce((a, b) => a + b, 0);
+    const assigned = main + ret + sides.reduce((a, b) => a + b, 0);
     const rest = total - assigned;
     const cls = rest === 0 ? 'zero' : rest < 0 ? 'over' : '';
     $('summary').innerHTML =
       `<span>メイン <b>${fmt(main)}</b></span>` +
       sides.map((v, i) => `<span>サイド${i + 1} <b>${fmt(v)}</b></span>`).join('') +
+      (ret ? `<span>返却 <b>${fmt(ret)}</b></span>` : '') +
       `<span class="rest ${cls}">未配分 <b>${fmt(rest)}</b></span>`;
   }
 
@@ -407,7 +428,7 @@
     d.textContent = S.buf ? fmt(parseInt(S.buf, 10)) : '0';
     d.classList.toggle('empty', !S.buf);
     const lock = S.solved;
-    ['addMain', 'addSide', 'undo', 'clear'].forEach((id) => { $(id).disabled = lock; });
+    ['addMain', 'addSide', 'addRet', 'undo', 'clear'].forEach((id) => { $(id).disabled = lock; });
     $('pad').querySelectorAll('button').forEach((b) => { b.disabled = lock; });
     $('judge').textContent = S.solved ? '次の問題へ' : '判定';
     $('judge').disabled = !S.solved && S.entries.length === 0;
@@ -445,7 +466,7 @@
   function hideFb() { $('fb').className = 'fb'; $('fb').innerHTML = ''; }
   function showFb(cls, html) { const f = $('fb'); f.className = 'fb show ' + cls; f.innerHTML = html; }
 
-  function explain(sol) {
+  function explain(sol, ret) {
     const rows = sol.map((pot, i) => {
       const nm = i === 0 ? 'メインポット' : `サイドポット${i}`;
       const f = pot.contribs.map(({ p, c }) => `${p.name}${p.status === 'fold' ? '(FOLD)' : ''} ${fmt(c)}`).join(' + ');
@@ -454,7 +475,10 @@
         <div class="f">${fmt(pot.prev)}〜${fmt(pot.level)} の層：${f}</div>
         <div class="e">獲得資格：${e}</div></div>`;
     }).join('');
-    return rows + `<div class="note">考え方：オールイン額の小さい順に「層」で切る。層ごとに、その額まで出した人全員(フォールド済みのデッドマネー含む)が出した分がそのポット。
+    const rr = ret ? `<div class="potx r"><div class="t">返却（アンコールドベット）<span>${fmt(ret.amount)}</span></div>
+        <div class="f">${ret.p.name} の ${fmt(ret.p.amount)} のうち、誰にもコールされなかった分（${fmt(ret.p.amount)} − 次に多い ${fmt(ret.second)}）</div>
+        <div class="e">${ret.p.name} に戻す。ポットには入れない</div></div>` : '';
+    return rows + rr + `<div class="note">考え方：オールイン額の小さい順に「層」で切る。層ごとに、その額まで出した人全員(フォールド済みのデッドマネー含む)が出した分がそのポット。
       メインから足していっても、サイドから先に作って残りをメインにしても同じ結果になる。</div>`;
   }
 
@@ -474,21 +498,23 @@
     if (!S.entries.length) return;
     const sol = solve(S.players);
     const total = S.players.reduce((a, p) => a + p.amount, 0);
-    const { main, sides } = totals();
-    const assigned = main + sides.reduce((a, b) => a + b, 0);
+    const { main, sides, ret } = totals();
+    const assigned = main + ret + sides.reduce((a, b) => a + b, 0);
+    const u = uncalled(S.players), cRet = u ? u.amount : 0;
     const cMain = sol[0].amount;
     const cSides = sol.slice(1).map((p) => p.amount).sort((a, b) => a - b);
     const uSides = sides.slice().sort((a, b) => a - b);
-    const ok = main === cMain && cSides.length === uSides.length && cSides.every((v, i) => v === uSides[i]);
+    const ok = ret === cRet && main === cMain && cSides.length === uSides.length && cSides.every((v, i) => v === uSides[i]);
 
     if (ok) {
       record(true); S.solved = true; renderInput();
-      showFb('ok', `<h3>⭕ 正解！</h3>${explain(sol)}`);
+      showFb('ok', `<h3>⭕ 正解！</h3>${explain(sol, uncalled(S.players))}`);
       return;
     }
     record(false);
     let msg;
     if (assigned !== total) msg = `合計が合ってない。入力の合計 ${fmt(assigned)} / テーブル上 ${fmt(total)}`;
+    else if (ret !== cRet) msg = '返却（アンコールドベット）の扱いが違うみたい。';
     else if (sides.length !== cSides.length) msg = 'ポットの数（サイドの数）が違うみたい。';
     else msg = '合計は合ってるけど、ポットの分け方が違うよ。';
     showFb('ng', `<h3>❌ おしい</h3>${msg}<br>直して、もう一回「判定」を押してみて。`);
@@ -498,13 +524,14 @@
     if (S.solved) return;
     record(false);
     S.solved = true; renderInput();
-    showFb('info', `<h3>答え</h3>${explain(solve(S.players))}`);
+    showFb('info', `<h3>答え</h3>${explain(solve(S.players), uncalled(S.players))}`);
   }
 
   /* ---------------- イベント ---------------- */
   $('pad').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) press(b.dataset.k); });
   $('addMain').addEventListener('click', () => add('main'));
   $('addSide').addEventListener('click', () => add('side'));
+  $('addRet').addEventListener('click', () => add('ret'));
   $('undo').addEventListener('click', () => {
     if (S.solved) return;
     if (S.buf) S.buf = ''; else S.entries.pop();
@@ -585,7 +612,7 @@
   }
   window.addEventListener('hashchange', route);
 
-  window.__sidepot = { S, solve, generate };   // テスト用
+  window.__sidepot = { S, solve, generate, uncalled };   // テスト用
   route();
 })();
 </script>
